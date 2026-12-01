@@ -1,0 +1,10 @@
+# .github/metadata.yaml
+description: "Provider-neutral DNS resolver capability for Swift."
+topics:
+  - compositions
+  - domain
+  - dns
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: compositions
