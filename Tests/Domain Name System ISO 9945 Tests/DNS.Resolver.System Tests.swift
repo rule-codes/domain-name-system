@@ -3,7 +3,7 @@
     import Domain_Name_System
     import IP_Address
     import ISO_9945_Kernel_Socket_Address
-    import RFC_1035
+    import IETF_RFC_1035
     import Testing
 
     @testable import Domain_Name_System_ISO_9945

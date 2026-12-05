@@ -3,7 +3,7 @@
     public import Domain_Name_System
     public import IP_Address
     public import ISO_9945_Kernel_Socket_Address
-    internal import RFC_1035
+    internal import IETF_RFC_1035
 
     extension DNS.Resolver {
 

@@ -1,4 +1,4 @@
-public import RFC_1035
+public import IETF_RFC_1035
 
 extension DNS {
 

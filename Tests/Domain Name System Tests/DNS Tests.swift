@@ -1,5 +1,5 @@
 import IP_Address
-import RFC_1035
+import IETF_RFC_1035
 import Testing
 
 @testable import Domain_Name_System

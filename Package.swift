@@ -33,7 +33,7 @@ let package = Package(
         .target(
             name: "Domain Name System",
             dependencies: [
-                .product(name: "RFC 1035", package: "ietf-rfc-1035"),
+                .product(name: "IETF RFC 1035", package: "ietf-rfc-1035"),
                 .product(name: "IP Address", package: "ip-address"),
             ]
         ),
@@ -41,7 +41,7 @@ let package = Package(
             name: "Domain Name System ISO 9945",
             dependencies: [
                 .target(name: "Domain Name System"),
-                .product(name: "RFC 1035", package: "ietf-rfc-1035"),
+                .product(name: "IETF RFC 1035", package: "ietf-rfc-1035"),
                 .product(name: "IP Address", package: "ip-address"),
                 .product(
                     name: "ISO 9945 Kernel Socket Address",
@@ -54,7 +54,7 @@ let package = Package(
             name: "Domain Name System Tests",
             dependencies: [
                 .target(name: "Domain Name System"),
-                .product(name: "RFC 1035", package: "ietf-rfc-1035"),
+                .product(name: "IETF RFC 1035", package: "ietf-rfc-1035"),
                 .product(name: "IP Address", package: "ip-address"),
             ]
         ),
@@ -63,7 +63,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Domain Name System ISO 9945"),
                 .target(name: "Domain Name System"),
-                .product(name: "RFC 1035", package: "ietf-rfc-1035"),
+                .product(name: "IETF RFC 1035", package: "ietf-rfc-1035"),
                 .product(name: "IP Address", package: "ip-address"),
                 .product(
                     name: "ISO 9945 Kernel Socket Address",
