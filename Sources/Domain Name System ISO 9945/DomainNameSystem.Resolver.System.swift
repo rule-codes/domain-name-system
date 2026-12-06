@@ -5,7 +5,7 @@
     public import ISO_9945_Kernel_Socket_Address
     internal import IETF_RFC_1035
 
-    extension DNS.Resolver {
+    extension DomainNameSystem.Resolver {
 
         public struct System: Sendable {
 
@@ -13,22 +13,22 @@
         }
     }
 
-    extension DNS.Resolver.System: DNS.Resolver.`Protocol` {
+    extension DomainNameSystem.Resolver.System: DomainNameSystem.Resolver.`Protocol` {
 
         public typealias Failure = ISO.`9945`.Kernel.Socket.Address.Info.Error
 
-        public func resolve(_ query: DNS.Query) async throws(Failure) -> [IP.Address] {
+        public func resolve(_ query: DomainNameSystem.Query) async throws(Failure) -> [IP.Address] {
             try Self.addresses(of: query.name.name, family: query.family)
         }
     }
 
-    extension DNS.Resolver.System {
+    extension DomainNameSystem.Resolver.System {
 
         static func addresses(
             // swift-linter:disable:next raw concept
             // REASON: getaddrinfo's node text, handed to the C call as it is; resolve(_:) passes a validated RFC 1035 domain, and the tests pass numeric text that a domain cannot hold.
             of node: String,
-            family: DNS.Query.Family
+            family: DomainNameSystem.Query.Family
         ) throws(Failure) -> [IP.Address] {
             let hints = ISO.`9945`.Kernel.Socket.Address.Info.Hints(
                 family: family.socket,
@@ -48,7 +48,7 @@
         }
     }
 
-    extension DNS.Query.Family {
+    extension DomainNameSystem.Query.Family {
 
         fileprivate var socket: ISO.`9945`.Kernel.Socket.Address.Family {
             switch self {

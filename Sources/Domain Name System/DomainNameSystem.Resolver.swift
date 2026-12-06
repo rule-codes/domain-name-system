@@ -1,4 +1,4 @@
-extension DNS {
+extension DomainNameSystem {
 
     public enum Resolver: Sendable {}
 }

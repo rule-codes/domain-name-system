@@ -1,4 +1,4 @@
-extension DNS.Query {
+extension DomainNameSystem.Query {
 
     public enum Family: Sendable, Equatable, Hashable {
 

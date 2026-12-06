@@ -1,6 +1,6 @@
 public import IETF_RFC_1035
 
-extension DNS {
+extension DomainNameSystem {
 
     public struct Query: Sendable, Equatable, Hashable {
 
