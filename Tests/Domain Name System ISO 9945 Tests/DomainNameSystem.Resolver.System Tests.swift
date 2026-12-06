@@ -19,8 +19,8 @@
         }
     }
 
-    private let loopbackV4 = IP.Address.v4(IPv4.Address(rawValue: 0x7F00_0001))
-    private let loopbackV6 = IP.Address.v6(IPv6.Address(0, 0, 0, 0, 0, 0, 0, 1))
+    private let loopbackV4 = IP.Address.v4(IETF.RFC.`791`.IPv4.Address(rawValue: 0x7F00_0001))
+    private let loopbackV6 = IP.Address.v6(IETF.RFC.`4291`.IPv6.Address(0, 0, 0, 0, 0, 0, 0, 1))
 
     private func isLoopback(_ address: IP.Address) -> Bool {
         switch address {
@@ -45,9 +45,9 @@
         @Test
         func `public numeric address keeps every octet`() throws(DomainNameSystem.Resolver.System.Failure) {
             let answers = try DomainNameSystem.Resolver.System.addresses(of: "192.0.2.10", family: .v4)
-            #expect(answers == [.v4(IPv4.Address(rawValue: 0xC000_020A))])
+            #expect(answers == [.v4(IETF.RFC.`791`.IPv4.Address(rawValue: 0xC000_020A))])
             let six = try DomainNameSystem.Resolver.System.addresses(of: "2001:db8::a:1", family: .v6)
-            #expect(six == [.v6(IPv6.Address(0x2001, 0x0db8, 0, 0, 0, 0, 0x000a, 0x0001))])
+            #expect(six == [.v6(IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0, 0, 0, 0, 0x000a, 0x0001))])
         }
     }
 

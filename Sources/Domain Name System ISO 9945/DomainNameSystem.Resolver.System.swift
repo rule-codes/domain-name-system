@@ -37,11 +37,11 @@
             let list = try ISO.`9945`.Kernel.Socket.Address.Info.List.get(host: node, hints: hints)
             return list.entries.compactMap { entry in
                 if let v4 = entry.address.ipv4 {
-                    return .v4(IPv4.Address(rawValue: UInt32(bigEndian: v4.address)))
+                    return .v4(IETF.RFC.`791`.IPv4.Address(rawValue: UInt32(bigEndian: v4.address)))
                 }
                 if let v6 = entry.address.ipv6 {
                     let s = v6.segments
-                    return .v6(IPv6.Address(s.0, s.1, s.2, s.3, s.4, s.5, s.6, s.7))
+                    return .v6(IETF.RFC.`4291`.IPv6.Address(s.0, s.1, s.2, s.3, s.4, s.5, s.6, s.7))
                 }
                 return nil
             }

@@ -87,10 +87,10 @@ extension `DomainNameSystem Tests`.`DomainNameSystem Resolver Seam Tests`.Unit {
         .Error)
     {
         let mixed: [IP.Address] = [
-            .v6(IPv6.Address(0, 0, 0, 0, 0, 0, 0, 1)),
-            .v4(IPv4.Address(rawValue: 0x7F00_0001)),
-            .v6(IPv6.Address(0x2001, 0x0db8, 0, 0, 0, 0, 0, 1)),
-            .v4(IPv4.Address(rawValue: 0x7F00_0002)),
+            .v6(IETF.RFC.`4291`.IPv6.Address(0, 0, 0, 0, 0, 0, 0, 1)),
+            .v4(IETF.RFC.`791`.IPv4.Address(rawValue: 0x7F00_0001)),
+            .v6(IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0, 0, 0, 0, 0, 1)),
+            .v4(IETF.RFC.`791`.IPv4.Address(rawValue: 0x7F00_0002)),
         ]
         let query = DomainNameSystem.Query(name: try IETF.RFC.`1035`.Domain("example.com"))
         do throws(Fixed.Failure) {
