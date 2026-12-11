@@ -4,22 +4,22 @@ import Testing
 
 @testable import Domain_Name_System
 
-enum `DomainNameSystem Tests` {}
+enum `DNS Tests` {}
 
-extension `DomainNameSystem Tests` {
+extension `DNS Tests` {
     @Suite
-    struct `DomainNameSystem Query Tests` {
+    struct `DNS Query Tests` {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
     }
 }
 
-extension `DomainNameSystem Tests`.`DomainNameSystem Query Tests`.Unit {
+extension `DNS Tests`.`DNS Query Tests`.Unit {
     @Test
     func `query defaults to any family and no timeout`() throws(IETF.RFC.`1035`.Domain.Error) {
         let name = try IETF.RFC.`1035`.Domain("example.com")
-        let query = DomainNameSystem.Query(name: name)
+        let query = DNS.Query(name: name)
         #expect(query.family == .any)
         #expect(query.timeout == nil)
         #expect(query.name == name)
@@ -27,7 +27,7 @@ extension `DomainNameSystem Tests`.`DomainNameSystem Query Tests`.Unit {
 
     @Test
     func `query carries family preference and monotonic budget`() throws(IETF.RFC.`1035`.Domain.Error) {
-        let query = DomainNameSystem.Query(
+        let query = DNS.Query(
             name: try IETF.RFC.`1035`.Domain("example.com"),
             family: .v6,
             timeout: .seconds(2)
@@ -39,17 +39,17 @@ extension `DomainNameSystem Tests`.`DomainNameSystem Query Tests`.Unit {
     @Test
     func `queries are hashable by name family and budget`() throws(IETF.RFC.`1035`.Domain.Error) {
         let name = try IETF.RFC.`1035`.Domain("example.com")
-        let first = DomainNameSystem.Query(name: name, family: .v4)
-        let second = DomainNameSystem.Query(name: name, family: .v4)
-        let third = DomainNameSystem.Query(name: name, family: .v6)
+        let first = DNS.Query(name: name, family: .v4)
+        let second = DNS.Query(name: name, family: .v4)
+        let third = DNS.Query(name: name, family: .v6)
         #expect(first == second)
         #expect(first != third)
     }
 }
 
-extension `DomainNameSystem Tests` {
+extension `DNS Tests` {
     @Suite
-    struct `DomainNameSystem Resolver Seam Tests` {
+    struct `DNS Resolver Seam Tests` {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
@@ -67,21 +67,21 @@ extension Fixed {
     }
 }
 
-extension Fixed: DomainNameSystem.Resolver.`Protocol` {
-    func resolve(_ query: DomainNameSystem.Query) async throws(Failure) -> [IP.Address] {
+extension Fixed: DNS.Resolver.`Protocol` {
+    func resolve(_ query: DNS.Query) async throws(Failure) -> [IP.Address] {
         answers
     }
 }
 
 private struct Failing: Sendable {}
 
-extension Failing: DomainNameSystem.Resolver.`Protocol` {
-    func resolve(_ query: DomainNameSystem.Query) async throws(Fixed.Failure) -> [IP.Address] {
+extension Failing: DNS.Resolver.`Protocol` {
+    func resolve(_ query: DNS.Query) async throws(Fixed.Failure) -> [IP.Address] {
         throw .unreachable
     }
 }
 
-extension `DomainNameSystem Tests`.`DomainNameSystem Resolver Seam Tests`.Unit {
+extension `DNS Tests`.`DNS Resolver Seam Tests`.Unit {
     @Test
     func `provider order is preserved without family re-ranking`() async throws(IETF.RFC.`1035`.Domain
         .Error)
@@ -92,7 +92,7 @@ extension `DomainNameSystem Tests`.`DomainNameSystem Resolver Seam Tests`.Unit {
             .v6(IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0, 0, 0, 0, 0, 1)),
             .v4(IETF.RFC.`791`.IPv4.Address(rawValue: 0x7F00_0002)),
         ]
-        let query = DomainNameSystem.Query(name: try IETF.RFC.`1035`.Domain("example.com"))
+        let query = DNS.Query(name: try IETF.RFC.`1035`.Domain("example.com"))
         do throws(Fixed.Failure) {
             let answers = try await Fixed(answers: mixed).resolve(query)
             #expect(answers == mixed)
@@ -103,7 +103,7 @@ extension `DomainNameSystem Tests`.`DomainNameSystem Resolver Seam Tests`.Unit {
 
     @Test
     func `provider failure arrives as its typed failure`() async throws(IETF.RFC.`1035`.Domain.Error) {
-        let query = DomainNameSystem.Query(name: try IETF.RFC.`1035`.Domain("example.com"))
+        let query = DNS.Query(name: try IETF.RFC.`1035`.Domain("example.com"))
         do throws(Fixed.Failure) {
             _ = try await Failing().resolve(query)
             Issue.record("Expected the typed provider failure")
