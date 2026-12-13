@@ -6,15 +6,14 @@
     import Testing
 
     extension Allocations {
-        static let localhost = DNS.Query(name: try! IETF.RFC.`1035`.Domain("localhost"), family: .v4)
-
         @Test
-        func `system resolver`() {
+        func `system resolver`() throws {
+            let localhost = DNS.Query(name: try IETF.RFC.`1035`.Domain("localhost"), family: .v4)
             Self.record("DNS.Resolver.System.init()", expected: 0) {
                 Benchmark.consume(DNS.Resolver.System())
             }
             Self.record("DNS.Resolver.System.resolve(_:)", expected: 9) {
-                Benchmark.consume(try? await DNS.Resolver.System().resolve(Self.localhost))
+                do { Benchmark.consume(try await DNS.Resolver.System().resolve(localhost)) } catch {}
             }
         }
     }

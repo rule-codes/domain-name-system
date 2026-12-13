@@ -5,12 +5,11 @@
     import Testing
 
     extension Allocations {
-        static let domain = try! IETF.RFC.`1035`.Domain("example.com")
-
         @Test
-        func `query`() {
+        func `query`() throws {
+            let domain = try IETF.RFC.`1035`.Domain("example.com")
             Self.record("DNS.Query.init(name:family:timeout:)", expected: 0) {
-                Benchmark.consume(DNS.Query(name: Self.domain, family: .v4, timeout: .seconds(1)))
+                Benchmark.consume(DNS.Query(name: domain, family: .v4, timeout: .seconds(1)))
             }
         }
     }
