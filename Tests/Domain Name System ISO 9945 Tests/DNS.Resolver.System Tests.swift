@@ -1,17 +1,19 @@
 #if ISO_9945 && canImport(ISO_9945_Kernel_Socket_Address)
 
     import Domain_Name_System
+    import Either
     import IP_Address
     import ISO_9945_Kernel_Socket_Address
     import IETF_RFC_1035
     import Testing
+    import Thread
 
     @testable import Domain_Name_System_ISO_9945
 
     enum `DNS.Resolver.System Tests` {}
 
     extension `DNS.Resolver.System Tests` {
-        @Suite
+        @Suite(.timeLimit(.minutes(1)))
         struct `System Resolver Tests` {
             @Suite struct Unit {}
             @Suite struct `Edge Case` {}
@@ -29,25 +31,154 @@
         }
     }
 
+    private func query(timeout: Duration? = nil) throws(IETF.RFC.`1035`.Domain.Error) -> DNS.Query {
+        DNS.Query(name: try IETF.RFC.`1035`.Domain("example.com"), timeout: timeout)
+    }
+
+    private func outcome(
+        _ query: DNS.Query,
+        on pool: Thread.Pool,
+        lookup: sending @escaping () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address]
+    ) async -> Result<[IP.Address], DNS.Resolver.System.Failure> {
+        do throws(DNS.Resolver.System.Failure) {
+            return .success(try await DNS.Resolver.System.resolve(query, on: pool, lookup: lookup))
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    private func opened(_ gate: Thread.Gate) async -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while !gate.isOpen {
+            guard ContinuousClock.now < deadline else { return false }
+            do {
+                try await Task.sleep(for: .milliseconds(1))
+            } catch {
+                return false
+            }
+        }
+        return true
+    }
+
     extension `DNS.Resolver.System Tests`.`System Resolver Tests`.Unit {
         @Test
-        func `numeric IPv4 address comes back as itself`() throws(DNS.Resolver.System.Failure) {
+        func `numeric IPv4 address comes back as itself`() throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) {
             let answers = try DNS.Resolver.System.addresses(of: "127.0.0.1", family: .any)
             #expect(answers == [loopbackV4])
         }
 
         @Test
-        func `numeric IPv6 address comes back as itself`() throws(DNS.Resolver.System.Failure) {
+        func `numeric IPv6 address comes back as itself`() throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) {
             let answers = try DNS.Resolver.System.addresses(of: "::1", family: .any)
             #expect(answers == [loopbackV6])
         }
 
         @Test
-        func `public numeric address keeps every octet`() throws(DNS.Resolver.System.Failure) {
+        func `public numeric address keeps every octet`() throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) {
             let answers = try DNS.Resolver.System.addresses(of: "192.0.2.10", family: .v4)
             #expect(answers == [.v4(IETF.RFC.`791`.IPv4.Address(rawValue: 0xC000_020A))])
             let six = try DNS.Resolver.System.addresses(of: "2001:db8::a:1", family: .v6)
             #expect(six == [.v6(IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0, 0, 0, 0, 0x000a, 0x0001))])
+        }
+
+        @Test
+        func `a query without a timeout gets 10 seconds`() throws(IETF.RFC.`1035`.Domain.Error) {
+            #expect(DNS.Resolver.System.timeout(of: try query()) == .seconds(10))
+            #expect(DNS.Resolver.System.timeout(of: try query(timeout: .seconds(2))) == .seconds(2))
+        }
+
+        @Test
+        func `an answer with no address throws no name`() async throws(IETF.RFC.`1035`.Domain.Error) {
+            let pool = Thread.Pool(.init(workers: .init(1)))
+            let result = await outcome(try query(), on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [] }
+            #expect(result == .failure(.right(.noName)))
+            pool.shutdown()
+        }
+    }
+
+    extension `DNS.Resolver.System Tests`.`System Resolver Tests`.`Edge Case` {
+        @Test
+        func `a cancelled resolve returns while the lookup still blocks`() async throws(IETF.RFC.`1035`.Domain.Error) {
+            let pool = Thread.Pool(.init(workers: .init(1), admitted: .init(UInt(1)), queued: .init(UInt(0))))
+            let started = Thread.Gate()
+            let release = Thread.Gate()
+            let request = Task { [query = try query()] in
+                await outcome(query, on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in
+                    started.open()
+                    release.wait()
+                    return [loopbackV4]
+                }
+            }
+            #expect(await opened(started))
+            request.cancel()
+            #expect(await request.value == .failure(.left(.cancelled)))
+            #expect(!release.isOpen)
+            release.open()
+            pool.shutdown()
+        }
+
+        @Test
+        func `a query past its timeout fails with timeout`() async throws(IETF.RFC.`1035`.Domain.Error) {
+            let pool = Thread.Pool(.init(workers: .init(1)))
+            let release = Thread.Gate()
+            let result = await outcome(try query(timeout: .milliseconds(50)), on: pool) {
+                () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in
+                release.wait()
+                return [loopbackV4]
+            }
+            #expect(result == .failure(.left(.timeout)))
+            release.open()
+            pool.shutdown()
+        }
+
+        @Test
+        func `a call beyond the limit fails at once and a later call succeeds`() async throws(IETF.RFC.`1035`.Domain.Error) {
+            let pool = Thread.Pool(.init(workers: .init(1), admitted: .init(UInt(1)), queued: .init(UInt(0))))
+            let started = Thread.Gate()
+            let release = Thread.Gate()
+            let first = Task { [query = try query()] in
+                await outcome(query, on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in
+                    started.open()
+                    release.wait()
+                    return [loopbackV4]
+                }
+            }
+            #expect(await opened(started))
+            let beyond = await outcome(try query(), on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [loopbackV4] }
+            #expect(beyond == .failure(.left(.capacity)))
+            #expect(!release.isOpen)
+            release.open()
+            #expect(await first.value == .success([loopbackV4]))
+
+            var again = await outcome(try query(), on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [loopbackV6] }
+            let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+            while again == .failure(.left(.capacity)), ContinuousClock.now < deadline {
+                await Task.yield()
+                again = await outcome(try query(), on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [loopbackV6] }
+            }
+            #expect(again == .success([loopbackV6]))
+            pool.shutdown()
+        }
+
+        @Test
+        func `the lookup's own failure is on the right`() async throws(IETF.RFC.`1035`.Domain.Error) {
+            let pool = Thread.Pool(.init(workers: .init(1)))
+            let result = await outcome(try query(), on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in
+                throw .fail
+            }
+            #expect(result == .failure(.right(.fail)))
+            pool.shutdown()
+        }
+
+        @Test
+        func `name under invalid fails with a typed error`() async throws(IETF.RFC.`1035`.Domain.Error) {
+            let query = DNS.Query(name: try IETF.RFC.`1035`.Domain("nothing.invalid"))
+            do throws(DNS.Resolver.System.Failure) {
+                let answers = try await DNS.Resolver.System().resolve(query)
+                Issue.record("Expected a failure, got \(answers)")
+            } catch {
+                #expect(error == .right(.noName) || error == .right(.again) || error == .right(.fail))
+            }
         }
     }
 
@@ -66,19 +197,6 @@
             let answers = try await DNS.Resolver.System().resolve(query)
             #expect(answers.contains(loopbackV4))
             #expect(answers.allSatisfy { if case .v4 = $0 { true } else { false } })
-        }
-    }
-
-    extension `DNS.Resolver.System Tests`.`System Resolver Tests`.`Edge Case` {
-        @Test
-        func `name under invalid fails with a typed error`() async throws(IETF.RFC.`1035`.Domain.Error) {
-            let query = DNS.Query(name: try IETF.RFC.`1035`.Domain("nothing.invalid"))
-            do throws(DNS.Resolver.System.Failure) {
-                let answers = try await DNS.Resolver.System().resolve(query)
-                Issue.record("Expected a failure, got \(answers)")
-            } catch {
-                #expect(error == .noName || error == .again || error == .fail)
-            }
         }
     }
 

@@ -1,9 +1,12 @@
 #if ISO_9945 && canImport(ISO_9945_Kernel_Socket_Address)
 
     public import Domain_Name_System
+    public import Either
     public import IP_Address
+    internal import IP_Address_ISO_9945
     public import ISO_9945_Kernel_Socket_Address
     internal import IETF_RFC_1035
+    public import Thread
 
     extension DNS.Resolver {
 
@@ -15,34 +18,48 @@
 
     extension DNS.Resolver.System: DNS.Resolver.`Protocol` {
 
-        public typealias Failure = ISO.`9945`.Kernel.Socket.Address.Info.Error
+        public typealias Failure = Either<Thread.Pool.Error, ISO.`9945`.Kernel.Socket.Address.Info.Error>
 
         public func resolve(_ query: DNS.Query) async throws(Failure) -> [IP.Address] {
-            try Self.addresses(of: query.name.name, family: query.family)
+            let name = query.name.name
+            let family = query.family
+            return try await Self.resolve(query, on: Self.pool) {
+                () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in
+                try Self.addresses(of: name, family: family)
+            }
         }
     }
 
     extension DNS.Resolver.System {
 
+        static let pool = Thread.Pool(.init(workers: .init(8), admitted: .init(UInt(8)), queued: .init(UInt(56))))
+
+        static let timeout: Swift.Duration = .seconds(10)
+
+        static func timeout(of query: DNS.Query) -> Swift.Duration {
+            query.timeout ?? timeout
+        }
+
+        static func resolve(
+            _ query: DNS.Query,
+            on pool: Thread.Pool,
+            lookup: sending @escaping () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address]
+        ) async throws(Failure) -> [IP.Address] {
+            let answers = try await pool.run(timeout: timeout(of: query), lookup)
+            guard !answers.isEmpty else { throw .right(.noName) }
+            return answers
+        }
+
         static func addresses(
-            of node: String,
+            of node: Swift.String,
             family: DNS.Query.Family
-        ) throws(Failure) -> [IP.Address] {
+        ) throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] {
             let hints = ISO.`9945`.Kernel.Socket.Address.Info.Hints(
                 family: family.socket,
                 kind: .stream
             )
             let list = try ISO.`9945`.Kernel.Socket.Address.Info.List.get(host: node, hints: hints)
-            return list.entries.compactMap { entry in
-                if let v4 = entry.address.ipv4 {
-                    return .v4(IETF.RFC.`791`.IPv4.Address(rawValue: UInt32(bigEndian: v4.address)))
-                }
-                if let v6 = entry.address.ipv6 {
-                    let s = v6.segments
-                    return .v6(IETF.RFC.`4291`.IPv6.Address(s.0, s.1, s.2, s.3, s.4, s.5, s.6, s.7))
-                }
-                return nil
-            }
+            return list.entries.compactMap { entry in IP.Address(entry.address) }
         }
     }
 
