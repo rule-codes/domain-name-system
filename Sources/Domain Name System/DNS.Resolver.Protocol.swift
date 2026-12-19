@@ -1,11 +1,15 @@
-public import IP_Address
+#if !hasFeature(Embedded)
 
-extension DNS.Resolver {
+    public import IP_Address
 
-    public protocol `Protocol`: Sendable {
+    extension DNS.Resolver {
 
-        associatedtype Failure: Swift.Error
+        public protocol `Protocol`: Sendable {
 
-        func resolve(_ query: DNS.Query) async throws(Failure) -> [IP.Address]
+            associatedtype Failure: Swift.Error
+
+            func resolve(_ query: DNS.Query) async throws(Failure) -> [IP.Address]
+        }
     }
-}
+
+#endif
