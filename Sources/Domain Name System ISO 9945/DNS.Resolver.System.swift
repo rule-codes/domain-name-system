@@ -25,8 +25,6 @@
     extension DNS.Resolver.System {
 
         static func addresses(
-            // swift-linter:disable:next raw concept
-            // REASON: getaddrinfo's node text, handed to the C call as it is; resolve(_:) passes a validated RFC 1035 domain, and the tests pass numeric text that a domain cannot hold.
             of node: String,
             family: DNS.Query.Family
         ) throws(Failure) -> [IP.Address] {
