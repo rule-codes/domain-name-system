@@ -82,7 +82,7 @@ extension Failing: DNS.Resolver.`Protocol` {
 }
 
 extension `DNS Tests`.`DNS Resolver Seam Tests`.Unit {
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `provider order is preserved without family re-ranking`() async throws(IETF.RFC.`1035`.Domain
         .Error)
     {
@@ -101,7 +101,7 @@ extension `DNS Tests`.`DNS Resolver Seam Tests`.Unit {
         }
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `provider failure arrives as its typed failure`() async throws(IETF.RFC.`1035`.Domain.Error) {
         let query = DNS.Query(name: try IETF.RFC.`1035`.Domain("example.com"))
         do throws(Fixed.Failure) {
