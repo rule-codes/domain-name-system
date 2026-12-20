@@ -48,11 +48,12 @@
     }
 
     private func retried(_ query: DNS.Query, on pool: Thread.Pool) async -> Result<[IP.Address], DNS.Resolver.System.Failure> {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(5))
         var result = await outcome(query, on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [loopbackV6] }
-        while result == .failure(.left(.capacity)), ContinuousClock.now < deadline {
+        while result == .failure(.left(.capacity)), clock.now < deadline {
             do {
-                try await Task.sleep(for: .milliseconds(1))
+                try await clock.sleep(for: .milliseconds(1))
             } catch {
                 return result
             }
@@ -62,11 +63,12 @@
     }
 
     private func opened(_ gate: Thread.Gate) async -> Bool {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(5))
         while !gate.isOpen {
-            guard ContinuousClock.now < deadline else { return false }
+            guard clock.now < deadline else { return false }
             do {
-                try await Task.sleep(for: .milliseconds(1))
+                try await clock.sleep(for: .milliseconds(1))
             } catch {
                 return false
             }
