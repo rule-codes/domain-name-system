@@ -47,6 +47,20 @@
         }
     }
 
+    private func retried(_ query: DNS.Query, on pool: Thread.Pool) async -> Result<[IP.Address], DNS.Resolver.System.Failure> {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        var result = await outcome(query, on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [loopbackV6] }
+        while result == .failure(.left(.capacity)), ContinuousClock.now < deadline {
+            do {
+                try await Task.sleep(for: .milliseconds(1))
+            } catch {
+                return result
+            }
+            result = await outcome(query, on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [loopbackV6] }
+        }
+        return result
+    }
+
     private func opened(_ gate: Thread.Gate) async -> Bool {
         let deadline = ContinuousClock.now.advanced(by: .seconds(5))
         while !gate.isOpen {
@@ -150,12 +164,7 @@
             release.open()
             #expect(await first.value == .success([loopbackV4]))
 
-            var again = await outcome(try query(), on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [loopbackV6] }
-            let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-            while again == .failure(.left(.capacity)), ContinuousClock.now < deadline {
-                await Task.yield()
-                again = await outcome(try query(), on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [loopbackV6] }
-            }
+            let again = await retried(try query(), on: pool)
             #expect(again == .success([loopbackV6]))
             pool.shutdown()
         }
