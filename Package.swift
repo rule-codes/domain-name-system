@@ -97,10 +97,10 @@ let package = Package(
                 .product(
                     name: "ISO 9945 Kernel Socket Address",
                     package: "iso-9945",
-                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["ISO_9945"])
                 ),
-                .product(name: "Thread", package: "thread", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
-                .product(name: "Either", package: "either", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])),
+                .product(name: "Thread", package: "thread", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["ISO_9945"])),
+                .product(name: "Either", package: "either", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["ISO_9945"])),
             ]
         ),
         .testTarget(
@@ -108,10 +108,10 @@ let package = Package(
             dependencies: [
                 .target(name: "Domain Name System IETF RFC 3986"),
                 .target(name: "Domain Name System"),
-                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["IETF_RFC_3986"])),
                 .product(name: "IETF RFC 1035", package: "ietf-rfc-1035"),
                 .product(name: "IP Address", package: "ip-address"),
-                .product(name: "Either", package: "either"),
+                .product(name: "Either", package: "either", condition: .when(traits: ["IETF_RFC_3986"])),
             ]
         ),
     ],
