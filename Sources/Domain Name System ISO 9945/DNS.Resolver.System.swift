@@ -10,7 +10,7 @@
 
     extension DNS.Resolver {
 
-        @frozen public struct System: Sendable {
+        @frozen public struct System {
 
             public init() {}
         }
@@ -73,5 +73,8 @@
             }
         }
     }
+
+    extension DNS.Resolver.System: Swift.Equatable {}
+    extension DNS.Resolver.System: Swift.Hashable {}
 
 #endif
