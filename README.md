@@ -1,5 +1,49 @@
 # domain-name-system
 
-Use this package when your code needs to turn a host name into IP addresses but shouldn't depend on how that happens, so the system resolver, a network client or a test stub can be swapped in. Describe the question with `DNS.Query` and depend on a `DNS.Resolver.Protocol` conformer to answer it. If you only need to validate a domain name, use ietf-rfc-1035. If you only need address values, use ip-address. `DNS.Resolver.System`, in the `Domain Name System ISO 9945` product behind the `ISO_9945` trait, answers a query with the system's `getaddrinfo` on Apple platforms and Linux. It keeps the system's address order and runs each lookup on a thread pool of its own, so the caller's thread stays free. The pool is one for the process: 8 lookups run at once and 56 more wait; a call beyond those 64 fails at once. A cancelled call returns at once, and a call fails after `DNS.Query.timeout`, or after 10 seconds when the query names none; the time a call waits in the queue counts. The lookup that a caller left still holds its thread until `getaddrinfo` returns. The resolver throws `Either<Thread.Pool.Error, ISO.9945.Kernel.Socket.Address.Info.Error>`: the pool's failure on the left, `getaddrinfo`'s on the right, and `.right(.noName)` for an answer with no address. Every conformer of `DNS.Resolver.Protocol` gives at least one address or throws: a resolver never returns an empty list. `IP.Address` holds no IPv6 scope, so the resolver drops the scope id that `getaddrinfo` gives; only a link-local address needs one.
+Use this package when your code needs to turn a host name into IP addresses but shouldn't depend on how that happens, so the system resolver, a network client or a test stub can be swapped in.
 
-The `Domain Name System IETF RFC 3986` product, behind the `IETF_RFC_3986` trait, gives the addresses of the host of a URI over any resolver: `addresses(of:family:timeout:)`. An IP literal is its own address and asks no resolver; the zone of an IPv6 literal is dropped. A registered name must be a domain of RFC 1035; the function throws `Either<IETF.RFC.1035.Domain.Error, Failure>`, the wrong name on the left and the resolver's failure on the right.
+Class: composition.
+
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/domain-name-system", branch: "main")`
+- `.product(name: "Domain Name System", package: "domain-name-system")`
+- `.product(name: "Domain Name System ISO 9945", package: "domain-name-system")`
+- `.product(name: "Domain Name System IETF RFC 3986", package: "domain-name-system")`
+
+## Products
+
+- `Domain Name System` (library)
+- `Domain Name System ISO 9945` (library)
+- `Domain Name System IETF RFC 3986` (library)
+
+## Traits
+
+- `ISO_9945`
+- `IETF_RFC_3986`
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### Domain_Name_System
+
+- `DNS` (typealias)
+- `Domain Name System` (enum)
+- `Domain Name System.Query` (struct)
+- `Domain Name System.Query.Family` (enum)
+- `Domain Name System.Resolver` (enum)
+- `Domain Name System.Resolver.Protocol` (protocol)
+
+### Domain_Name_System_ISO_9945
+
+- `Domain Name System.Resolver.System` (struct)
+- `Domain Name System.Resolver.System.Failure` (typealias)
