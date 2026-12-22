@@ -1,6 +1,6 @@
 extension DNS.Query {
 
-    @frozen public enum Family: Sendable, Equatable, Hashable {
+    @frozen public enum Family: Equatable, Hashable {
 
         case any
 

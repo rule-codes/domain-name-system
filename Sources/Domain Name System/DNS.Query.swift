@@ -2,7 +2,7 @@ public import IETF_RFC_1035
 
 extension DNS {
 
-    @frozen public struct Query: Sendable, Equatable, Hashable {
+    @frozen public struct Query: Equatable, Hashable {
 
         public let name: IETF.RFC.`1035`.Domain
 
