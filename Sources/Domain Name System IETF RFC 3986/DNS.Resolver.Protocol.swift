@@ -14,14 +14,17 @@
                 of host: IETF.RFC.`3986`.URI.Host,
                 family: DNS.Query.Family = .any,
                 timeout: Swift.Duration? = nil
-            ) async throws(Either<IETF.RFC.`1035`.Domain.Error, Failure>) -> [IP.Address] {
+            ) async throws(Either<DNS.Resolver.Host.Error, Failure>) -> [IP.Address] {
                 let name: String
                 switch host {
                 case .ipv4(let literal):
                     return [.v4(literal)]
 
                 case .ipv6(let literal):
-                    return [.v6(literal.address)]
+                    return [.v6(literal)]
+
+                case .ipvFuture(let literal):
+                    throw .left(.unsupportedAddressMechanism(versionFlag: literal.versionFlag))
 
                 case .registeredName(let registered):
                     name = registered
@@ -30,7 +33,7 @@
                 do throws(IETF.RFC.`1035`.Domain.Error) {
                     domain = try IETF.RFC.`1035`.Domain(name)
                 } catch {
-                    throw .left(error)
+                    throw .left(.domain(error))
                 }
                 do throws(Failure) {
                     return try await resolve(DNS.Query(name: domain, family: family, timeout: timeout))

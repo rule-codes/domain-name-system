@@ -45,7 +45,7 @@
         }
     }
 
-    private typealias Failure = Either<IETF.RFC.`1035`.Domain.Error, Refusal>
+    private typealias Failure = Either<DNS.Resolver.Host.Error, Refusal>
 
     private func outcome<Resolver: DNS.Resolver.`Protocol`>(
         _ resolver: Resolver,
@@ -71,8 +71,8 @@
         }
 
         @Test
-        func `an IPv6 literal with a zone is its address and asks no resolver`() async throws {
-            let result = await outcome(Refusing(), try host(of: "http://[fe80::1%25en0]/"))
+        func `an IPv6 literal is its own address and asks no resolver`() async throws {
+            let result = await outcome(Refusing(), try host(of: "http://[fe80::1]/"))
             #expect(result == .success([.v6(IETF.RFC.`4291`.IPv6.Address(0xfe80, 0, 0, 0, 0, 0, 0, 1))]))
         }
 
@@ -93,6 +93,12 @@
                 Issue.record("Expected the name's error, got \(result)")
                 return
             }
+        }
+
+        @Test
+        func `an address of an unknown version is an unsupported mechanism`() async throws {
+            let result = await outcome(Refusing(), try host(of: "http://[v1.fe80::a+en1]/"))
+            #expect(result == .failure(.left(.unsupportedAddressMechanism(versionFlag: "1"))))
         }
 
         @Test
