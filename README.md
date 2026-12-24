@@ -10,8 +10,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/domain-name-system", branch: "main")`
 - `.product(name: "Domain Name System", package: "domain-name-system")`
-- `.product(name: "Domain Name System ISO 9945", package: "domain-name-system")`
-- `.product(name: "Domain Name System IETF RFC 3986", package: "domain-name-system")`
+- `.product(name: "Domain Name System ISO 9945", package: "domain-name-system")`, which needs `traits: ["ISO_9945"]` on the `.package` line
+- `.product(name: "Domain Name System IETF RFC 3986", package: "domain-name-system")`, which needs `traits: ["IETF_RFC_3986"]` on the `.package` line
 
 ## Products
 
