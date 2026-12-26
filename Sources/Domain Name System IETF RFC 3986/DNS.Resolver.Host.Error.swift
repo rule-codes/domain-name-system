@@ -5,7 +5,7 @@
 
     extension DNS.Resolver.Host {
 
-        public enum Error: Swift.Error, Swift.Hashable, Sendable {
+        public enum Error: Swift.Error, Swift.Hashable {
 
             case domain(IETF.RFC.`1035`.Domain.Error)
 
