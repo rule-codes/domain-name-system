@@ -36,8 +36,11 @@
 
         static let timeout: Swift.Duration = .seconds(10)
 
+        static let century: Swift.Duration = .seconds(3_155_760_000)
+
         static func timeout(of query: DNS.Query) -> Swift.Duration {
-            query.timeout ?? timeout
+            guard let asked = query.timeout else { return timeout }
+            return min(max(asked, .zero), century)
         }
 
         static func resolve(

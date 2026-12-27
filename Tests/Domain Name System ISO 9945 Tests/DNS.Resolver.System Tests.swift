@@ -147,6 +147,30 @@
             pool.shutdown()
         }
 
+        @Test(arguments: [Duration(attoseconds: .max), .seconds(Int64.max)])
+        func `a query that may take longer than any clock counts is answered`(_ timeout: Duration) async throws(IETF.RFC.`1035`.Domain.Error) {
+            #expect(DNS.Resolver.System.timeout(of: try query(timeout: timeout)) == .seconds(3_155_760_000))
+            let pool = Thread.Pool(.init(workers: .init(1)))
+            let result = await outcome(try query(timeout: timeout), on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in
+                [loopbackV4]
+            }
+            #expect(result == .success([loopbackV4]))
+            pool.shutdown()
+        }
+
+        @Test(arguments: [Duration(attoseconds: .min), .seconds(-1), .zero])
+        func `a query whose time is over before it starts fails with timeout`(_ timeout: Duration) async throws(IETF.RFC.`1035`.Domain.Error) {
+            let pool = Thread.Pool(.init(workers: .init(1)))
+            let release = Thread.Gate()
+            let result = await outcome(try query(timeout: timeout), on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in
+                release.wait()
+                return [loopbackV4]
+            }
+            #expect(result == .failure(.left(.timeout)))
+            release.open()
+            pool.shutdown()
+        }
+
         @Test
         func `a call beyond the limit fails at once and a later call succeeds`() async throws(IETF.RFC.`1035`.Domain.Error) {
             let pool = Thread.Pool(.init(workers: .init(1), admitted: .init(UInt(1)), queued: .init(UInt(0))))

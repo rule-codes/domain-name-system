@@ -13,8 +13,7 @@
     }
 
     extension Allocations {
-        // WHY: set once and never mutated; the optimizer cannot fold the counted call.
-        nonisolated(unsafe) static let host = IETF.RFC.`3986`.URI.Host.registeredName("localhost")
+        static let host = IETF.RFC.`3986`.URI.Host.registeredName("localhost")
 
         @Test
         func `addresses of a registered name`() {
