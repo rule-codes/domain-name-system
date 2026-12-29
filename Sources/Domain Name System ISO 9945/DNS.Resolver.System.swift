@@ -61,8 +61,7 @@
                 family: family.socket,
                 kind: .stream
             )
-            let list = try ISO.`9945`.Kernel.Socket.Address.Info.List.get(host: node, hints: hints)
-            return list.entries.compactMap { entry in IP.Address(entry.address) }
+            return try lookup(host: node, hints: hints).compactMap { entry in IP.Address(entry.address) }
         }
     }
 
