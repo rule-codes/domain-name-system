@@ -4,7 +4,7 @@ Use this package when your code needs to turn a host name into IP addresses but 
 
 Class: composition.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
@@ -12,6 +12,14 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "Domain Name System", package: "domain-name-system")`
 - `.product(name: "Domain Name System ISO 9945", package: "domain-name-system")`, which needs `traits: ["ISO_9945"]` on the `.package` line
 - `.product(name: "Domain Name System IETF RFC 3986", package: "domain-name-system")`, which needs `traits: ["IETF_RFC_3986"]` on the `.package` line
+
+Module `Either` here has the same name as the one of pointfreeco/swift-prelude; to use both, write:
+
+`.product(name: "Either", package: "swift-prelude", moduleAliases: ["Either": "PointFreeEither"])`
+
+Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
+
+`.product(name: "Tagged", package: "swift-tagged", moduleAliases: ["Tagged": "PointFreeTagged"])`
 
 ## Products
 
@@ -42,6 +50,11 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Domain Name System.Query.Family` (enum)
 - `Domain Name System.Resolver` (enum)
 - `Domain Name System.Resolver.Protocol` (protocol)
+
+### Domain_Name_System_IETF_RFC_3986
+
+- `Domain Name System.Resolver.Host` (enum)
+- `Domain Name System.Resolver.Host.Error` (enum)
 
 ### Domain_Name_System_ISO_9945
 
