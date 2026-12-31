@@ -61,7 +61,7 @@
                 family: family.socket,
                 kind: .stream
             )
-            return try lookup(host: node, hints: hints).compactMap { entry in IP.Address(entry.address) }
+            return try lookup(node: .init(node), hints: hints).compactMap { entry in IP.Address(entry.address) }
         }
     }
 

@@ -116,7 +116,7 @@
         @Test
         func `a lookup keeps the port of each address`() throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) {
             let answers = try DNS.Resolver.System.lookup(
-                host: "127.0.0.1",
+                node: .init("127.0.0.1"),
                 service: "8080",
                 hints: .init(options: .numericHost, kind: .stream)
             )
@@ -127,12 +127,21 @@
         @Test
         func `a lookup of text that is no address fails when only addresses are allowed`() {
             #expect(throws: ISO.`9945`.Kernel.Socket.Address.Info.Error.noName) {
-                try DNS.Resolver.System.lookup(host: "not an address", hints: .init(options: .numericHost))
+                try DNS.Resolver.System.lookup(node: .init("not an address"), hints: .init(options: .numericHost))
             }
         }
     }
 
     extension `DNS.Resolver.System Tests`.`System Resolver Tests`.`Edge Case` {
+        @Test
+        func `a lookup of a scoped IPv6 address keeps its zone`() throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) {
+            let answers = try DNS.Resolver.System.lookup(
+                node: .init("fe80::1%1"),
+                hints: .init(options: .numericHost, kind: .stream)
+            )
+            #expect(answers.first?.address.ipv6?.scopeId == 1)
+        }
+
         @Test
         func `a cancelled resolve returns while the lookup still blocks`() async throws(IETF.RFC.`1035`.Domain.Error) {
             let pool = Thread.Pool(.init(workers: .init(1), admitted: .init(UInt(1)), queued: .init(UInt(0))))
