@@ -40,6 +40,7 @@ let package = Package(
             traits: [.defaults, .trait(name: "ISO_9945", condition: .when(traits: ["ISO_9945"]))]
         ),
         .package(url: "https://github.com/rule-codes/iso-9945", branch: "main"),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -85,6 +86,7 @@ let package = Package(
                 .target(name: "Domain Name System"),
                 .product(name: "IETF RFC 1035", package: "ietf-rfc-1035"),
                 .product(name: "IP Address", package: "ip-address"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -101,6 +103,7 @@ let package = Package(
                 ),
                 .product(name: "Thread", package: "thread", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["ISO_9945"])),
                 .product(name: "Either", package: "either", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux], traits: ["ISO_9945"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -112,6 +115,7 @@ let package = Package(
                 .product(name: "IETF RFC 1035", package: "ietf-rfc-1035"),
                 .product(name: "IP Address", package: "ip-address"),
                 .product(name: "Either", package: "either", condition: .when(traits: ["IETF_RFC_3986"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],

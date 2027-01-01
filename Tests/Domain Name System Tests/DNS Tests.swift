@@ -1,5 +1,6 @@
 import IETF_RFC_1035
 import IP_Address
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Domain_Name_System
@@ -82,7 +83,7 @@ extension Failing: DNS.Resolver.`Protocol` {
 }
 
 extension `DNS Tests`.`DNS Resolver Seam Tests`.Unit {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `provider order is preserved without family re-ranking`() async throws(IETF.RFC.`1035`.Domain
         .Error)
     {
@@ -101,7 +102,7 @@ extension `DNS Tests`.`DNS Resolver Seam Tests`.Unit {
         }
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `provider failure arrives as its typed failure`() async throws(IETF.RFC.`1035`.Domain.Error) {
         let query = DNS.Query(name: try IETF.RFC.`1035`.Domain("example.com"))
         do throws(Fixed.Failure) {

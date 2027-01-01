@@ -5,6 +5,7 @@
     import IETF_RFC_1035
     import IETF_RFC_3986
     import IP_Address
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import Domain_Name_System_IETF_RFC_3986
@@ -12,7 +13,7 @@
     enum `DNS.Resolver.Protocol Host Tests` {}
 
     extension `DNS.Resolver.Protocol Host Tests` {
-        @Suite(.timeLimit(.minutes(1)))
+        @Suite(.hang)
         struct `Host Addresses Tests` {
             @Suite struct Unit {}
             @Suite struct `Edge Case` {}

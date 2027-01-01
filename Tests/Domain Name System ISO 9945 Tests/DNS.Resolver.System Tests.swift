@@ -5,6 +5,7 @@
     import IP_Address
     import ISO_9945_Kernel_Socket_Address
     import IETF_RFC_1035
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Thread
 
@@ -13,7 +14,7 @@
     enum `DNS.Resolver.System Tests` {}
 
     extension `DNS.Resolver.System Tests` {
-        @Suite(.timeLimit(.minutes(1)))
+        @Suite(.hang)
         struct `System Resolver Tests` {
             @Suite struct Unit {}
             @Suite struct `Edge Case` {}
@@ -48,32 +49,12 @@
     }
 
     private func retried(_ query: DNS.Query, on pool: Thread.Pool) async -> Result<[IP.Address], DNS.Resolver.System.Failure> {
-        let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: .seconds(5))
         var result = await outcome(query, on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [loopbackV6] }
-        while result == .failure(.left(.capacity)), clock.now < deadline {
-            do {
-                try await clock.sleep(for: .milliseconds(1))
-            } catch {
-                return result
-            }
+        while result == .failure(.left(.capacity)), !Task.isCancelled {
+            await Task.yield()
             result = await outcome(query, on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [loopbackV6] }
         }
         return result
-    }
-
-    private func opened(_ gate: Thread.Gate) async -> Bool {
-        let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: .seconds(5))
-        while !gate.isOpen {
-            guard clock.now < deadline else { return false }
-            do {
-                try await clock.sleep(for: .milliseconds(1))
-            } catch {
-                return false
-            }
-        }
-        return true
     }
 
     extension `DNS.Resolver.System Tests`.`System Resolver Tests`.Unit {
@@ -145,16 +126,16 @@
         @Test
         func `a cancelled resolve returns while the lookup still blocks`() async throws(IETF.RFC.`1035`.Domain.Error) {
             let pool = Thread.Pool(.init(workers: .init(1), admitted: .init(UInt(1)), queued: .init(UInt(0))))
-            let started = Thread.Gate()
+            let (started, start) = AsyncStream<Void>.makeStream()
             let release = Thread.Gate()
             let request = Task { [query = try query()] in
                 await outcome(query, on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in
-                    started.open()
+                    start.yield()
                     release.wait()
                     return [loopbackV4]
                 }
             }
-            #expect(await opened(started))
+            for await _ in started { break }
             request.cancel()
             #expect(await request.value == .failure(.left(.cancelled)))
             #expect(!release.isOpen)
@@ -203,16 +184,16 @@
         @Test
         func `a call beyond the limit fails at once and a later call succeeds`() async throws(IETF.RFC.`1035`.Domain.Error) {
             let pool = Thread.Pool(.init(workers: .init(1), admitted: .init(UInt(1)), queued: .init(UInt(0))))
-            let started = Thread.Gate()
+            let (started, start) = AsyncStream<Void>.makeStream()
             let release = Thread.Gate()
             let first = Task { [query = try query()] in
                 await outcome(query, on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in
-                    started.open()
+                    start.yield()
                     release.wait()
                     return [loopbackV4]
                 }
             }
-            #expect(await opened(started))
+            for await _ in started { break }
             let beyond = await outcome(try query(), on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [loopbackV4] }
             #expect(beyond == .failure(.left(.capacity)))
             #expect(!release.isOpen)
