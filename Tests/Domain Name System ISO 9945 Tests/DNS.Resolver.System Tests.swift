@@ -48,15 +48,6 @@
         }
     }
 
-    private func retried(_ query: DNS.Query, on pool: Thread.Pool) async -> Result<[IP.Address], DNS.Resolver.System.Failure> {
-        var result = await outcome(query, on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [loopbackV6] }
-        while result == .failure(.left(.capacity)), !Task.isCancelled {
-            await Task.yield()
-            result = await outcome(query, on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [loopbackV6] }
-        }
-        return result
-    }
-
     extension `DNS.Resolver.System Tests`.`System Resolver Tests`.Unit {
         @Test
         func `numeric IPv4 address comes back as itself`() throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) {
@@ -200,7 +191,7 @@
             release.open()
             #expect(await first.value == .success([loopbackV4]))
 
-            let again = await retried(try query(), on: pool)
+            let again = await outcome(try query(), on: pool) { () throws(ISO.`9945`.Kernel.Socket.Address.Info.Error) -> [IP.Address] in [loopbackV6] }
             #expect(again == .success([loopbackV6]))
             pool.shutdown()
         }
