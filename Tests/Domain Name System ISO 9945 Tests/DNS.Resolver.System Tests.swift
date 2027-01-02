@@ -1,6 +1,7 @@
 #if ISO_9945 && canImport(ISO_9945_Kernel_Socket_Address)
 
     import Domain_Name_System
+    import Domain_Name_System_Test_Support
     import Either
     import IP_Address
     import ISO_9945_Kernel_Socket_Address
@@ -232,7 +233,7 @@
             let query = DNS.Query(name: try IETF.RFC.`1035`.Domain("localhost"), family: .v4)
             let answers = try await DNS.Resolver.System().resolve(query)
             #expect(answers.contains(loopbackV4))
-            #expect(answers.allSatisfy { if case .v4 = $0 { true } else { false } })
+            #expect(try await DNS.Resolver.Laws.family(DNS.Resolver.System(), answering: query))
         }
     }
 

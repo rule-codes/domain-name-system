@@ -17,6 +17,10 @@ let package = Package(
             targets: ["Domain Name System"]
         ),
         .library(
+            name: "Domain Name System Test Support",
+            targets: ["Domain Name System Test Support"]
+        ),
+        .library(
             name: "Domain Name System ISO 9945",
             targets: ["Domain Name System ISO 9945"]
         ),
@@ -80,10 +84,19 @@ let package = Package(
                 .product(name: "Either", package: "either", condition: .when(traits: ["IETF_RFC_3986"])),
             ]
         ),
+        .target(
+            name: "Domain Name System Test Support",
+            dependencies: [
+                .target(name: "Domain Name System"),
+                .product(name: "IP Address", package: "ip-address"),
+            ],
+            path: "Tests/Support"
+        ),
         .testTarget(
             name: "Domain Name System Tests",
             dependencies: [
                 .target(name: "Domain Name System"),
+                .target(name: "Domain Name System Test Support"),
                 .product(name: "IETF RFC 1035", package: "ietf-rfc-1035"),
                 .product(name: "IP Address", package: "ip-address"),
                 .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
@@ -94,6 +107,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Domain Name System ISO 9945"),
                 .target(name: "Domain Name System"),
+                .target(name: "Domain Name System Test Support"),
                 .product(name: "IETF RFC 1035", package: "ietf-rfc-1035"),
                 .product(name: "IP Address", package: "ip-address"),
                 .product(
